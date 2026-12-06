@@ -45,3 +45,7 @@ Then open <http://localhost:8000>. Use the search box to pick a city, or "here" 
 - Warnings derived from the forecast use fixed thresholds and are not official. For official warnings outside the US, check your national weather service.
 - Weather refreshes every 10 minutes.
 - Leaflet loads from cdnjs without a subresource integrity hash, and the map uses the public OpenStreetMap tile server, which is meant for light use.
+
+## License
+
+[MIT](LICENSE)
