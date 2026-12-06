@@ -38,11 +38,19 @@ npm install
 npm start
 ```
 
-- Closing the window hides it to the tray, so the widgets keep updating. Quit from the tray menu.
-- The tray menu toggles three widgets (medium, small, quake), always-on-top, notifications and launch at login. Drag a widget to move it; its position is remembered.
-- Severe warnings and nearby quakes also raise a native desktop notification.
-- The "here" button does not work in the desktop app, because Electron has no geolocation service. Search for a city instead; it is remembered.
+- Closing the window hides it to the tray, so the widgets keep updating. Quit from the tray menu. If your desktop has no tray, the window closes normally; you can also start with `npm start -- --quit-on-close` or untick "Close button hides to tray".
+- The tray menu toggles three widgets (medium, small, quake), always-on-top, notifications and launch at login. Drag a widget to move it; its position is remembered. Widgets show a "stale" marker when the data stops updating.
+- Severe warnings and nearby quakes also raise a native desktop notification (each warning once, at most 5 notifications a minute).
+- The "here" button is hidden in the desktop app, because Electron has no geolocation service. Search for a city instead; it is remembered.
 - Launch at login writes `~/.config/autostart/wxmon.desktop` (Linux only) and points at this folder.
+
+## Tests
+
+```sh
+npm test
+```
+
+The pure logic (warning thresholds, forecast-hour and time-zone handling, distance, and validation of untrusted data) lives in `lib.js` and is covered by `test/lib.test.js`.
 
 ## Data sources
 
@@ -59,7 +67,8 @@ npm start
 - Earthquake detection is polling, not a seismograph. The feed is checked every 60 seconds and USGS reports lag the event by a few minutes. Do not rely on it for safety.
 - Warnings derived from the forecast use fixed thresholds and are not official. For official warnings outside the US, check your national weather service.
 - Weather refreshes every 10 minutes.
-- Leaflet loads from cdnjs without a subresource integrity hash, and the map uses the public OpenStreetMap tile server, which is meant for light use.
+- Privacy: your coordinates are sent to Open-Meteo, NWS (US only) and USGS to fetch data. OpenStreetMap tile requests reveal the map area you view (tile numbers), plus a fixed User-Agent and Referer.
+- The map uses the public OpenStreetMap tile server, which is meant for light use. Leaflet 1.9.4 is bundled in `vendor/leaflet` (BSD-2-Clause), and the page has a strict Content-Security-Policy.
 
 ## License
 

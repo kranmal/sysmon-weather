@@ -4,10 +4,11 @@
   "description": "Live weather monitor styled like a system monitor, as a desktop app with widgets",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "test": "node --test"
   },
   "license": "MIT",
   "devDependencies": {
-    "electron": "^33.0.0"
+    "electron": "^45.6.1"
   }
 }

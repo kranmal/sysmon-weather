@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>wxmon widget</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <style>
   :root { --bg:#0b0e13; --line:#2a3441; --dim:#5d6b7e; --fg:#c9d4e3; --g:#4ade80; --y:#facc15; --o:#fb923c; --r:#f87171; --c:#22d3ee; }
   * { box-sizing:border-box; }
@@ -14,7 +14,7 @@
   .row { display:flex; align-items:baseline; gap:10px; }
   .t { font-size:32px; line-height:1.1; }
   body.small .t { font-size:26px; }
-  .dim { color:var(--dim); } .g { color:var(--g); } .y { color:var(--y); }
+  .dim { color:var(--dim); } .stale { color:var(--o); } .g { color:var(--g); } .y { color:var(--y); }
   .m { display:grid; grid-template-columns:42px 1fr 62px; gap:6px; align-items:center; margin-top:3px; }
   .m .v { text-align:right; }
   .bar { height:9px; border:1px solid var(--line); position:relative; overflow:hidden; }
@@ -27,64 +27,7 @@
 </head>
 <body>
 <div id="root" class="dim">waiting for data…</div>
-<script>
-"use strict";
-const size = new URLSearchParams(location.search).get("size") || "medium";
-document.body.classList.add(size);
-const STALE_MS = 30 * 60 * 1000, RANK = { Extreme:0, Severe:1, Moderate:2, Minor:3 };
-const root = document.getElementById("root");
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const ago = ms => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 60 ? m + "m" : m < 1440 ? (m / 60).toFixed(1) + "h" : Math.round(m / 1440) + "d"; };
-const magCls = m => m >= 4.5 ? "y" : "g";
-
-function meter(label, value, max, text) {
-  const row = el("div", "m"), bar = el("div", "bar"), fill = el("i");
-  const pct = Math.max(0, Math.min(100, value / max * 100));
-  fill.style.width = pct + "%"; fill.style.backgroundSize = (10000 / Math.max(pct, 1)) + "% 100%";
-  bar.append(fill); row.append(el("span", "dim", label), bar, el("span", "v", text));
-  return row;
-}
-function sparkline(points) {
-  const ns = "http://www.w3.org/2000/svg", W = 280, H = 40, svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("width", "100%"); svg.setAttribute("height", H);
-  if (points.length < 2) return svg;
-  const t = points.map(p => p.t), lo = Math.min(...t), hi = Math.max(...t, lo + 3), pMax = Math.max(3, ...points.map(p => p.p));
-  const x = i => W * i / (points.length - 1);
-  points.forEach((p, i) => { if (p.p <= 0) return; const r = document.createElementNS(ns, "rect"), h = (H - 4) * 0.7 * p.p / pMax;
-    r.setAttribute("x", x(i) - 2); r.setAttribute("y", H - h); r.setAttribute("width", 4); r.setAttribute("height", h); r.setAttribute("fill", "rgba(34,211,238,.5)"); svg.append(r); });
-  const line = document.createElementNS(ns, "polyline");
-  line.setAttribute("points", points.map((p, i) => x(i).toFixed(1) + "," + (4 + (H - 8) * (1 - (p.t - lo) / (hi - lo))).toFixed(1)).join(" "));
-  line.setAttribute("fill", "none"); line.setAttribute("stroke", "#f87171"); line.setAttribute("stroke-width", "1.6"); svg.append(line);
-  return svg;
-}
-function alertRow(alerts) {
-  if (!alerts.length) return el("div", "al g", "● no active warnings");
-  const a = [...alerts].sort((x, y) => (RANK[x.sev] ?? 4) - (RANK[y.sev] ?? 4))[0];
-  const extra = alerts.length > 1 ? " +" + (alerts.length - 1) : "";
-  return el("div", "al " + (a.sev || ""), "⚠ " + (a.sev || "?").toUpperCase() + " " + a.title + extra);
-}
-function quakeRow(q) { const d = el("div", "q"); d.append(el("span", magCls(q.mag), "M" + q.mag.toFixed(1)), " " + ago(q.time) + " · " + Math.round(q.dist) + " km"); return d; }
-
-function render(s) {
-  const stale = Date.now() - s.updated > STALE_MS, nodes = [];
-  const stamp = (stale ? "stale " : "") + new Date(s.updated).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" });
-  if (size === "quake") {
-    const h = el("h4"); h.append(el("span", "", "SEISMIC"), el("i", "", "near · 500 km")); nodes.push(h);
-    if (!s.quakes.length) nodes.push(el("div", "q g", "● no events"));
-    s.quakes.forEach(q => nodes.push(quakeRow(q)));
-  } else {
-    if (size === "medium") { const h = el("h4"); h.append(el("span", "", "WXMON · " + (s.name || "").toUpperCase()), el("i", "", stamp)); nodes.push(h); }
-    const row = el("div", "row"); row.append(el("span", "t", Math.round(s.temp) + "°C"), el("span", "dim", s.desc + (size === "medium" ? " · feels " + Math.round(s.feels) + "°" : ""))); nodes.push(row);
-    if (size === "medium") {
-      nodes.push(meter("GUST", s.gust, 120, Math.round(s.gust) + " km/h"), meter("RAIN", s.precip, 10, s.precip.toFixed(1) + " mm"), meter("HUMID", s.hum, 100, Math.round(s.hum) + "%"), sparkline(s.spark));
-    }
-    nodes.push(alertRow(s.alerts));
-    if (size === "medium" && s.quakes[0]) nodes.push(quakeRow(s.quakes[0]));
-    if (size === "small") nodes.push(el("div", "q dim", "gust " + Math.round(s.gust) + " km/h · rain " + s.precip.toFixed(1) + " mm"));
-  }
-  root.className = ""; root.replaceChildren(...nodes);
-}
-window.wxmonWidget.onSnapshot(render);
-</script>
+<script src="lib.js"></script>
+<script src="widget.js"></script>
 </body>
 </html>
