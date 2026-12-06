@@ -13,6 +13,12 @@ A live weather monitor styled like a system monitor (htop/btop). One static HTML
 - **Radar map:** animated rain radar (RainViewer) over OpenStreetMap, with your location and recent quakes plotted.
 - **Hourly table:** the next 48 hours at a glance.
 
+## Storm scenario
+
+Simulated data, not a real event: a severe thunderstorm warning raises the red banner, official and derived warnings are listed by severity, the forecast shows the wind and rain peak, and nearby quakes are plotted on the map. Radar is empty because this view uses sample data.
+
+![wxmon storm warning scenario](docs/storm-warning.png)
+
 ## Run it
 
 Browsers only allow location access on `localhost` or HTTPS, so serve the folder rather than opening the file directly:
