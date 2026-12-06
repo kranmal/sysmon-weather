@@ -29,6 +29,21 @@ python3 -m http.server 8000
 
 Then open <http://localhost:8000>. Use the search box to pick a city, or "here" to use your browser location. Your last location is remembered in `localStorage`.
 
+## Desktop app and widgets
+
+The same dashboard also runs as an Electron desktop app with a tray icon and always-on-top desktop widgets.
+
+```sh
+npm install
+npm start
+```
+
+- Closing the window hides it to the tray, so the widgets keep updating. Quit from the tray menu.
+- The tray menu toggles three widgets (medium, small, quake), always-on-top, notifications and launch at login. Drag a widget to move it; its position is remembered.
+- Severe warnings and nearby quakes also raise a native desktop notification.
+- The "here" button does not work in the desktop app, because Electron has no geolocation service. Search for a city instead; it is remembered.
+- Launch at login writes `~/.config/autostart/wxmon.desktop` (Linux only) and points at this folder.
+
 ## Data sources
 
 | Data | Source |

@@ -1,0 +1,13 @@
+{
+  "name": "wxmon",
+  "version": "1.0.0",
+  "description": "Live weather monitor styled like a system monitor, as a desktop app with widgets",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

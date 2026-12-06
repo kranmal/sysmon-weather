@@ -122,7 +122,7 @@ function beep() {
     o.start(); o.stop(audioCtx.currentTime + 0.25);
   } catch {}
 }
-function banner(msg) { const b = $("banner"); b.textContent = "⚠ " + msg; b.style.display = "block"; beep(); }
+function banner(msg) { const b = $("banner"); b.textContent = "⚠ " + msg; b.style.display = "block"; beep(); if (window.wxmonBridge) window.wxmonBridge.notify(msg); }
 $("banner").onclick = () => { $("banner").style.display = "none"; };
 $("snd").onclick = () => { state.sound = !state.sound; $("snd").textContent = "♪ sound " + (state.sound ? "on" : "off"); $("snd").className = state.sound ? "on" : ""; if (state.sound) beep(); };
 
@@ -313,6 +313,7 @@ function renderAlerts() {
   ];
   const rank = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3 };
   items.sort((a, b) => (rank[a.sev] ?? 4) - (rank[b.sev] ?? 4));
+  state.alertItems = items.map(a => ({ sev: a.sev, title: a.title, src: a.src }));
   $("alertTitle").textContent = "[3] WEATHER WARNINGS (" + items.length + ")";
   if (!items.length) { box.append(el("div", "g", "● no active warnings")); return; }
   for (const a of items) {
@@ -342,6 +343,7 @@ async function refreshWeather() {
   } catch { state.nws = []; /* non-US points 404: derived warnings still apply */ }
   renderCurrent(); renderGraph(); renderHours(); renderAlerts();
   setErr(false); $("upd").textContent = "wx " + new Date().toLocaleTimeString();
+  publishSnapshot();
 }
 
 /* ---------- earthquakes ---------- */
@@ -381,9 +383,24 @@ async function refreshQuakes() {
   state.seenQuakes = new Set(quakes.map(q => q.id));
   state.quakes = quakes; renderQuakes();
   $("upd").textContent = "eq " + new Date().toLocaleTimeString();
+  publishSnapshot();
 }
 $("tabNear").onclick = () => { state.tab = "near"; $("tabNear").className = "on"; $("tabWorld").className = ""; renderQuakes(); };
 $("tabWorld").onclick = () => { state.tab = "world"; $("tabWorld").className = "on"; $("tabNear").className = ""; renderQuakes(); };
+
+/* ---------- desktop bridge (only present inside the Electron app) ---------- */
+function publishSnapshot() {
+  if (!window.wxmonBridge || !state.wx) return;
+  const c = state.wx.current;
+  window.wxmonBridge.publish({
+    name: state.name, temp: c.temperature_2m, feels: c.apparent_temperature, desc: WMO[c.weather_code] || "",
+    gust: c.wind_gusts_10m, precip: c.precipitation, hum: c.relative_humidity_2m,
+    spark: nextHours(24).map(h => ({ t: h.temp, p: h.precip })),
+    alerts: state.alertItems || [],
+    quakes: state.quakes.filter(q => q.dist <= NEAR_RADIUS_KM && q.mag >= NEAR_MIN_MAG).slice(0, 3).map(q => ({ mag: q.mag, time: q.time, dist: q.dist, place: q.place })),
+    updated: Date.now()
+  });
+}
 
 /* ---------- map ---------- */
 const RADAR_STEP_MS = 600, RADAR_REFRESH_S = 600, RADAR_MAX_ZOOM = 7;
